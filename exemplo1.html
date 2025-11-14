@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurante Premium</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#f4f4f4;
+}
+
+/* HEADER */
+header{
+  background:#b71c1c;
+  color:#fff;
+  padding:25px;
+  text-align:center;
+  font-size:30px;
+  font-weight:bold;
+  box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+
+/* BOTÃO DO CARRINHO */
+#cartButton{
+  position:fixed;
+  top:20px;
+  right:20px;
+  background:#2e7d32;
+  padding:12px 25px;
+  color:#fff;
+  font-weight:bold;
+  border-radius:40px;
+  cursor:pointer;
+  z-index:999;
+}
+
+/* GRID DOS PRODUTOS */
+.section{
+  width:90%;
+  margin:auto;
+  padding-top:40px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));
+  gap:20px;
+}
+
+.card{
+  background:#fff;
+  border-radius:12px;
+  padding:15px;
+  box-shadow:0 3px 10px rgba(0,0,0,0.2);
+  text-align:center;
+}
+
+.card img{
+  width:100%;
+  border-radius:12px;
+}
+
+.card button{
+  background:#388e3c;
+  border:none;
+  padding:12px;
+  width:100%;
+  margin-top:10px;
+  color:#fff;
+  font-size:16px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+/* CARRINHO LATERAL */
+#cartPanel{
+  position:fixed;
+  top:0;
+  right:-350px;
+  width:350px;
+  height:100%;
+  background:white;
+  box-shadow:-3px 0 10px rgba(0,0,0,0.3);
+  padding:20px;
+  transition:0.3s;
+  z-index:1000;
+  overflow-y:auto;
+}
+
+#cartPanel.open{
+  right:0;
+}
+
+.cart-item{
+  background:#f4f4f4;
+  padding:12px;
+  border-radius:8px;
+  margin-bottom:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.cart-item button{
+  background:#c62828;
+  color:white;
+  border:none;
+  padding:5px 10px;
+  border-radius:5px;
+  cursor:pointer;
+}
+
+#checkoutBtn{
+  background:#25d366;
+  border:none;
+  padding:15px;
+  width:100%;
+  margin-top:15px;
+  color:white;
+  font-size:18px;
+  border-radius:10px;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<header>Restaurante Premium</header>
+
+<div id="cartButton" onclick="toggleCart()">🛒 Carrinho (<span id="cartCount">0</span>)</div>
+
+<div id="cartPanel">
+  <h2>Seu Carrinho</h2>
+  <div id="cartItems"></div>
+  <h3>Total: R$ <span id="cartTotal">0.00</span></h3>
+  <button id="checkoutBtn" onclick="finalizarPedido()">Finalizar Pedido</button>
+</div>
+
+<div class="section" id="menu"></div>
+
+<script>
+const categorias = {
+  "Entradas": [
+    {nome:"Bruschetta", preco:18.90},
+    {nome:"Salada Verde", preco:15.90},
+    {nome:"Dadinho de Tapioca", preco:22.90},
+    {nome:"Sopa Cremosa", preco:19.90},
+    {nome:"Queijo Assado", preco:21.90}
+  ],
+  "Pratos Principais": [
+    {nome:"Filé Especial", preco:39.90},
+    {nome:"Frango Grelhado", preco:32.90},
+    {nome:"Macarrão Alfredo", preco:28.90},
+    {nome:"Peixe ao Limão", preco:41.90},
+    {nome:"Feijoada", preco:29.90}
+  ],
+  "Sobremesas": [
+    {nome:"Pudim", preco:12.90},
+    {nome:"Mousse de Chocolate", preco:14.90},
+    {nome:"Torta de Limão", preco:13.90},
+    {nome:"Sorvete", preco:10.90},
+    {nome:"Brownie", preco:16.90}
+  ],
+  "Bebidas": [
+    {nome:"Suco Natural", preco:8.90},
+    {nome:"Refrigerante", preco:6.90},
+    {nome:"Água com Gás", preco:5.90},
+    {nome:"Chá Gelado", preco:7.90},
+    {nome:"Café Expresso", preco:4.90}
+  ]
+};
+
+let carrinho = [];
+
+function renderMenu(){
+  const menu = document.getElementById('menu');
+  menu.innerHTML = '';
+
+  Object.keys(categorias).forEach(cat => {
+    menu.innerHTML += `<h2>${cat}</h2>`;
+    let grid = "<div class='grid'>";
+
+    categorias[cat].forEach(item => {
+      grid += `
+      <div class='card'>
+        <img src='https://via.placeholder.com/450'>
+        <h3>${item.nome}</h3>
+        <p>R$ ${item.preco.toFixed(2)}</p>
+        <button onclick="addCarrinho('${item.nome}', ${item.preco})">Adicionar ao Carrinho</button>
+      </div>`;
+    });
+
+    grid += "</div>";
+    menu.innerHTML += grid;
+  });
+}
+
+function addCarrinho(nome, preco){
+  carrinho.push({nome, preco});
+  atualizarCarrinho();
+}
+
+function atualizarCarrinho(){
+  document.getElementById("cartCount").innerText = carrinho.length;
+
+  let cartItems = document.getElementById("cartItems");
+  let total = 0;
+  cartItems.innerHTML = "";
+
+  carrinho.forEach((item, index) => {
+    total += item.preco;
+
+    cartItems.innerHTML += `
+      <div class="cart-item">
+        <span>${item.nome} — R$ ${item.preco.toFixed(2)}</span>
+        <button onclick="removerItem(${index})">X</button>
+      </div>
+    `;
+  });
+
+  document.getElementById("cartTotal").innerText = total.toFixed(2);
+}
+
+function removerItem(i){
+  carrinho.splice(i, 1);
+  atualizarCarrinho();
+}
+
+function toggleCart(){
+  document.getElementById("cartPanel").classList.toggle("open");
+}
+
+function finalizarPedido(){
+  const numero = "5599888777666";
+
+  let msg = "🍽 *Novo Pedido*%0A%0A*Itens:*%0A";
+
+  carrinho.forEach(i => {
+    msg += `• ${i.nome} — R$ ${i.preco}%0A`;
+  });
+
+  msg += `%0A🔢 *Total:* R$ ${document.getElementById("cartTotal").innerText}%0A%0A`;
+  
+  // LOCALIZAÇÃO REMOVIDA
+  // msg += "📍 Localização do Restaurante%0AAv. Exemplo...";  ← removido
+
+  msg += "Obrigado pelo pedido!";
+
+  window.open(`https://wa.me/${numero}?text=${msg}`);
+}
+
+renderMenu();
+</script>
+
+</body>
+</html>
